@@ -254,6 +254,7 @@ input[type=time]{font-size:20px;font-weight:700;padding:8px 12px}
         <div class="meta" id="menuMeta"></div>
         <button class="mi" id="mSync">Sync now</button>
         <button class="mi" id="mReconnect">Reconnect Whoop</button>
+        <button class="mi" id="mClaude">Copy Claude connector address</button>
         <button class="mi" id="mDisc" style="color:#FF8A80">Disconnect and clear data</button>
       </div>
     </div>
@@ -608,7 +609,13 @@ $('connBtn').onclick=e=>{e.stopPropagation();$('menu').hidden=!$('menu').hidden}
 document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true});
 $('mSync').onclick=()=>{$('menu').hidden=true;sync(false)};
 $('mReconnect').onclick=startAuth; // keeps saved data, only renews the login
-$('mDisc').onclick=()=>{if(window.confirm('Disconnect Whoop and clear saved data on this device?')){ls.del(KEY);ls.del(CACHE);location.reload()}};
+$('mClaude').onclick=async e=>{e.stopPropagation();const b=$('mClaude'),was='Copy Claude connector address';b.textContent='Getting it\u2026';
+  try{const t=await token();const r=await fetch('/api/connector',{headers:{Authorization:'Bearer '+(t?t.access:'')}}),j=await r.json();
+    if(!j.url) throw new Error(r.status===503?'Storage is not set up yet':'Reconnect Whoop first');
+    try{await navigator.clipboard.writeText(j.url);b.textContent='Copied. Keep it private.'}catch{window.prompt('Copy this address. Keep it private.',j.url);b.textContent=was}
+  }catch(x){b.textContent=x.message||'Could not get it'}
+  setTimeout(()=>{b.textContent=was},4000)};
+$('mDisc').onclick=async()=>{if(!window.confirm('Disconnect Whoop and clear saved data on this device? Claude will lose access too.'))return;const t=await token().catch(()=>null);if(t)await fetch('/api/connector',{method:'DELETE',headers:{Authorization:'Bearer '+t.access}}).catch(()=>{});ls.del(KEY);ls.del(CACHE);location.reload()};
 
 /* =====================================================================
    MODEL

@@ -1,3 +1,5 @@
+import { hasStore, whoopUser, save } from '../lib/whoop.js';
+
 export default async function handler(req, res) {
   const code = req.query && req.query.code;
   if (req.query && req.query.error) return res.status(400).send('WHOOP auth error: ' + req.query.error);
@@ -22,6 +24,8 @@ export default async function handler(req, res) {
     if (!tokenRes.ok) return res.status(500).send('WHOOP token exchange failed: ' + text);
     let json;
     try { json = JSON.parse(text); } catch { return res.status(500).send('Non-JSON: ' + text); }
+    // Keep an encrypted copy so Claude can read your stats. The site still works if this step fails.
+    if (hasStore()) try { await save(await whoopUser(json.access_token), json); } catch {}
     const hash = new URLSearchParams({
       whoop_access: json.access_token || '',
       whoop_refresh: json.refresh_token || '',
